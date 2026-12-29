@@ -1,7 +1,5 @@
 # AI workflow note
 
-> Review this before submitting and edit it into your own words. It describes how this build actually went.
-
 ## Tools used
 
 - **Claude Code** (Claude Opus, in the Claude desktop app) as a pair programmer: scaffolding, the first draft of most
