@@ -10,7 +10,7 @@ export default async function LoginPage() {
       <div className="w-full max-w-sm">
         <div className="mb-8 text-center">
           <Logo />
-          <h1 className="mt-4 text-2xl font-semibold">Sign in to Ajaia Docs</h1>
+          <h1 className="mt-4 text-2xl font-semibold">Sign in to shareDocs</h1>
           <p className="mt-1 text-sm text-muted">Write, format and share documents with your team.</p>
         </div>
         <LoginForm demoUsers={SEED_USERS.map((u) => ({ email: u.email, name: u.name }))} demoPassword={DEMO_PASSWORD} />
@@ -22,7 +22,7 @@ export default async function LoginPage() {
 function Logo() {
   return (
     <div className="mx-auto flex h-11 w-11 items-center justify-center rounded-xl bg-brand text-lg font-bold text-white shadow-sm">
-      A
+      S
     </div>
   );
 }

@@ -8,9 +8,9 @@ export function AppHeader({ user, children }: { user: SessionUser; children?: Re
       <div className="flex h-14 items-center gap-3 px-4 sm:px-6">
         <Link href="/" className="flex shrink-0 items-center gap-2 font-semibold" title="All documents">
           <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-brand text-sm font-bold text-white">
-            A
+            S
           </span>
-          <span className="hidden sm:inline">Ajaia Docs</span>
+          <span className="hidden sm:inline">shareDocs</span>
         </Link>
         <div className="flex min-w-0 flex-1 items-center gap-3">{children}</div>
         <div className="flex shrink-0 items-center gap-3">

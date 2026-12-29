@@ -16,6 +16,12 @@ body {
   color: var(--color-ink);
 }
 
+/* Tailwind v4 leaves buttons with the default arrow cursor. */
+@layer base {
+  a[href], button, select, [role="button"] { cursor: pointer; }
+  :disabled { cursor: not-allowed; }
+}
+
 /* ---- Document typography (Tailwind's reset strips these) ---- */
 .doc-content .ProseMirror {
   outline: none;

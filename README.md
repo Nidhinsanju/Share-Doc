@@ -1,4 +1,4 @@
-# Ajaia Docs
+# shareDocs
 
 A lightweight collaborative document editor: create, format, import and share documents, with
 owner / editor / viewer access enforced on the server.
