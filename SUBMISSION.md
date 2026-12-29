@@ -2,7 +2,7 @@
 
 ## Links
 
-- **Live product:** _add deployment URL_
+- **Live product:** https://share-doc-jet.vercel.app
 - **Walkthrough video:** in `VIDEO_URL.txt`
 - **Demo accounts:** alice@example.com, bob@example.com, carol@example.com. Password `demo1234` for all
   (one-click buttons on the login page).

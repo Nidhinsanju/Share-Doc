@@ -1,95 +1,61 @@
 # shareDocs
 
-A lightweight collaborative document editor: create, format, import and share documents, with
-owner / editor / viewer access enforced on the server.
+A lightweight collaborative document editor inspired by Google Docs. Create, format, import and share documents, with
+owner, editor and viewer access enforced on the server.
 
-**Live demo:** _add your deployment URL here_ · **Walkthrough video:** see `VIDEO_URL.txt`
+**Live demo:** https://share-doc-jet.vercel.app
 
-## Demo accounts
+## Try it in 2 minutes
 
-All accounts use the password **`demo1234`**. The login page also has one-click sign-in buttons.
+Use the one-click sign-in buttons on the login page, or sign in with the password **`demo1234`**:
 
-| User | Email | What they can see at first |
+| User | Email | Starts with |
 |---|---|---|
-| Alice Anderson | alice@example.com | Owns "Team kickoff notes" |
-| Bob Brooks | bob@example.com | **Editor** on Alice's doc; owns "Bob's private draft" |
-| Carol Chen | carol@example.com | **Viewer** on Alice's doc (read-only) |
+| Alice | alice@example.com | Owns "Team kickoff notes" |
+| Bob | bob@example.com | Can **edit** Alice's document |
+| Carol | carol@example.com | Can only **view** Alice's document |
 
-**A 2-minute sharing test:** sign in as Alice → open a doc → **Share** → add `carol@example.com` as "Can view".
-Sign out, sign in as Carol → **Shared with me** → the doc opens read-only.
+1. Sign in as Alice, create a document and type something. It saves automatically.
+2. Click **Share** and add `carol@example.com` as "Can view".
+3. Sign out, then sign in as Carol. The document is under **Shared with me** and is read-only.
 
-## Features
+## Run it locally
 
-- **Documents:** create, rename (click the title), edit, delete (owner only). Autosave runs about 1s after you
-  stop typing, with a "Saving… / All changes saved" indicator. Ctrl/Cmd+S saves immediately.
-- **Rich text:** paragraph and headings H1 to H3, bold, italic, underline, strikethrough, bulleted and numbered lists,
-  quotes, undo/redo. Markdown shortcuts (`# `, `- `, `1. `, `**bold**`) and the usual keyboard shortcuts work too.
-- **File import:** upload **.txt, .md, .docx or .doc (max 2 MB)** from the dashboard and it becomes a new editable
-  document.
-  - **.md / .docx:** headings, bold, italic, underline, lists and quotes are kept.
-  - **.doc (Word 97–2003):** imported as **text and paragraphs only**, and the editor says so after the import. No
-    JavaScript library reads `.doc` formatting reliably, and converting with LibreOffice can't run on free hosting.
-    For full formatting, save the file as .docx in Word first.
-  - Word files are recognised by their content, so a renamed `.docx`/`.doc` still imports correctly.
-  - Images, tables and other content the editor can't show are dropped. Other file types get a clear error.
-- **Sharing:** the owner shares by email with **Can edit** or **Can view**, changes a role or removes access. The dashboard
-  separates **My documents** from **Shared with me** and shows owner and role badges.
-- **Concurrent edits:** saves use optimistic versioning. If someone else saved since you loaded the doc, you get a banner
-  ("Discard mine & load latest" or "Keep my version") instead of a silent overwrite.
-- **Export:** download any document you can view as Markdown.
-- **Notifications:** in-app toasts for success, errors and confirmations (e.g. delete), instead of browser pop-ups.
-
-Try the import with the files in [`samples/`](samples): `meeting-notes.md`, `checklist.txt`,
-`quarterly-report.docx`, `quarterly-report.doc`, `project-brief.doc` and `unsupported.pdf` (shows the error).
-
-## Run locally
-
-Requirements: Node.js 20.9+ (tested on Node 26) and npm.
+You need [Node.js](https://nodejs.org) 20.9 or newer. No database, account or configuration is required.
 
 ```bash
+git clone https://github.com/Nidhinsanju/Share-Doc.git
+cd Share-Doc
 npm install
-cp .env.example .env    # then set SESSION_SECRET (openssl rand -base64 32)
 npm run dev
 ```
 
-Open http://localhost:3000. The `.env` step is optional for `npm run dev`, which has working defaults, but
-`npm start` needs `SESSION_SECRET`. No database setup is needed: a SQLite file is created at
-`./data/local.db` and seeded with the demo users on first request. Delete the `data/` folder to reset.
+Open http://localhost:3000 and sign in with a demo account above. Data is stored in a local SQLite file, created on first
+use; delete the `data/` folder to start again.
 
-```bash
-npm test            # 38 unit/integration tests (Vitest)
-npm run check       # typecheck + lint + tests
-npm run build && npm start   # production build
-```
+Run the tests with `npm test`, or `npm run check` to include type checking and linting.
 
-## Deploy (Vercel + Turso, both free, no card)
+## Features
 
-1. Create the database with the [Turso CLI](https://docs.turso.tech/cli/installation), using the default libSQL engine
-   (no `--tursodb` flag):
-   ```bash
-   turso auth signup
-   turso db create ajaia-docs
-   turso db show ajaia-docs            # copy the libsql://… URL
-   turso db tokens create ajaia-docs   # copy the token
-   ```
-2. Import the GitHub repo into Vercel and add these environment variables before deploying:
-   - `DATABASE_URL`: the `libsql://…` URL
-   - `DATABASE_AUTH_TOKEN`: the token
-   - `SESSION_SECRET`: a new random string of 32+ characters (`openssl rand -base64 32`)
-3. Deploy. The schema and demo data are created automatically on the first request. If you change a variable later,
-   redeploy for it to take effect.
+- **Rich-text editor:** headings, bold, italic, underline, strikethrough, lists, quotes and undo/redo
+- **Autosave** that retries after connection problems and warns you if someone else changed the document
+- **File import (max 2 MB):** `.txt`, `.md`, `.docx` and `.doc` (`.doc` keeps text only). Try the files in [`samples/`](samples)
+- **Sharing** by email as "Can edit" or "Can view"; owners can change or remove access
+- **Export** to Markdown
+- **Rate limiting** on sign-in and the API
 
-## Project layout
+**Left out on purpose:** real-time co-editing, comments, version history and signup. The reasons are in the
+[architecture note](ARCHITECTURE.md).
 
-```
-src/app/                    pages (login, dashboard, editor) and API route handlers
-src/app/api/documents/...   REST API: CRUD, shares, import, export
-src/components/             editor, toolbar, share dialog, autosave hook
-src/lib/permissions.ts      access rules (pure functions)
-src/lib/documents.ts        document + sharing service (all access checks live here)
-src/lib/import.ts / export.ts   file → document conversion and Markdown export
-src/lib/db.ts               schema, seed data, libSQL client
-tests/                      Vitest: permissions, services, import/export, HTTP API
-```
+## Tech stack
 
-More detail: [ARCHITECTURE.md](ARCHITECTURE.md) · [AI_WORKFLOW.md](AI_WORKFLOW.md) · [SUBMISSION.md](SUBMISSION.md)
+Next.js 16, React 19, TypeScript, Tiptap (editor), Tailwind CSS, SQLite locally and Turso in production, Vitest, Vercel.
+
+## Deploy your own
+
+Import the repo into Vercel and set `DATABASE_URL`, `DATABASE_AUTH_TOKEN` (from a [Turso](https://turso.tech) database) and
+`SESSION_SECRET`. See [`.env.example`](.env.example). Tables and demo data are created on first use.
+
+## More
+
+[Architecture and trade-offs](ARCHITECTURE.md) · [How AI was used](AI_WORKFLOW.md) · [Submission checklist](SUBMISSION.md)
