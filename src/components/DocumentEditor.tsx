@@ -14,6 +14,7 @@ import { AppHeader } from "./AppHeader";
 import { RoleBadge } from "./RoleBadge";
 import { Toolbar } from "./Toolbar";
 import { ShareDialog } from "./ShareDialog";
+import { useToast } from "./Toaster";
 import { useAutosave, type SaveStatus } from "./useAutosave";
 
 const MAX_TITLE = 200;
@@ -28,6 +29,7 @@ export function DocumentEditor({
   notice?: string | null;
 }) {
   const router = useRouter();
+  const toast = useToast();
   const editable = can.edit(initial.access);
   const [title, setTitle] = useState(initial.title);
   const [meta, setMeta] = useState({ updatedAt: initial.updatedAt, updatedByName: initial.updatedByName });
@@ -72,6 +74,16 @@ export function DocumentEditor({
 
   async function leave(href: string) {
     await autosave.flush();
+    if (autosave.hasUnsaved()) {
+      const ok = await toast.confirm({
+        title: "Leave without saving?",
+        message: "Your latest changes couldn't be saved and will be lost.",
+        confirmLabel: "Leave",
+        danger: true,
+      });
+      if (!ok) return;
+      autosave.discard();
+    }
     router.push(href);
   }
 

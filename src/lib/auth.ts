@@ -1,8 +1,9 @@
 import { SignJWT, jwtVerify } from "jose";
-import bcrypt from "bcryptjs";
+import { hash as bcryptHash, verify as bcryptVerify } from "@node-rs/bcrypt";
 import { cookies } from "next/headers";
 import { getDb } from "./db";
 import { unauthorized } from "./errors";
+import { limitUser, type UserLimit } from "./rate-limit";
 
 /**
  * Lightweight auth for the demo: seeded accounts, bcrypt-hashed passwords,
@@ -29,7 +30,7 @@ function secretKey() {
   return new TextEncoder().encode(secret);
 }
 
-let dummyHash: string | undefined;
+let dummyHash: Promise<string> | undefined;
 
 export async function verifyCredentials(email: string, password: string): Promise<SessionUser | null> {
   const db = await getDb();
@@ -40,9 +41,10 @@ export async function verifyCredentials(email: string, password: string): Promis
     })
   ).rows[0];
   // Compare against a dummy hash when the user doesn't exist, to keep timing similar.
-  dummyHash ??= bcrypt.hashSync("not-a-real-password", 10);
-  const hash = row ? String(row.password_hash) : dummyHash;
-  const ok = await bcrypt.compare(password, hash);
+  dummyHash ??= bcryptHash("not-a-real-password", { cost: 10 });
+  const hash = row ? String(row.password_hash) : await dummyHash;
+  // Native bcrypt runs off the main thread, so a burst of logins doesn't stall other requests.
+  const ok = await bcryptVerify(password, hash);
   if (!row || !ok) return null;
   return { id: String(row.id), email: String(row.email), name: String(row.name) };
 }
@@ -73,25 +75,36 @@ export async function clearSessionCookie() {
   jar.delete(SESSION_COOKIE);
 }
 
-export async function getSessionUser(): Promise<SessionUser | null> {
+/** The user id from a valid session cookie. Doesn't touch the database. */
+async function sessionUserId(): Promise<string | null> {
   const jar = await cookies();
   const token = jar.get(SESSION_COOKIE)?.value;
   if (!token) return null;
-  let userId: string | undefined;
   try {
     const { payload } = await jwtVerify(token, secretKey(), { algorithms: ["HS256"] });
-    userId = payload.sub;
+    return payload.sub ?? null;
   } catch {
     return null;
   }
-  if (!userId) return null;
+}
+
+async function findUser(userId: string): Promise<SessionUser | null> {
   const db = await getDb();
   const row = (await db.execute({ sql: "SELECT id, email, name FROM users WHERE id = ?", args: [userId] })).rows[0];
   return row ? { id: String(row.id), email: String(row.email), name: String(row.name) } : null;
 }
 
-export async function requireUser(): Promise<SessionUser> {
-  const user = await getSessionUser();
+export async function getSessionUser(): Promise<SessionUser | null> {
+  const userId = await sessionUserId();
+  return userId ? findUser(userId) : null;
+}
+
+/** For API routes: requires a signed-in user and applies their rate limit before any database work. */
+export async function requireUser(limit: UserLimit = "read"): Promise<SessionUser> {
+  const userId = await sessionUserId();
+  if (!userId) throw unauthorized();
+  limitUser(userId, limit);
+  const user = await findUser(userId);
   if (!user) throw unauthorized();
   return user;
 }

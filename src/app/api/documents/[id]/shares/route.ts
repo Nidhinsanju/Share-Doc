@@ -18,7 +18,7 @@ const ShareBody = z.object({
 });
 
 export const POST = handle(async (req: Request, { params }: Ctx) => {
-  const user = await requireUser();
+  const user = await requireUser("write");
   const { id } = await params;
   const body = await parseJson(req, ShareBody);
   return NextResponse.json({ shares: await shareDocument(user.id, id, body) });

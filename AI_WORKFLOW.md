@@ -46,7 +46,7 @@ These came up during this build:
 
 ## How correctness and quality were verified
 
-- **Automated:** `npm run check` (TypeScript strict, ESLint with React hooks rules, 33 Vitest tests) plus
+- **Automated:** `npm run check` (TypeScript strict, ESLint with React hooks rules, 38 Vitest tests) plus
   `next build`. The tests cover the rules that matter most: who can see, edit, share and delete; conflicts; and import
   sanitizing.
 - **Manual, in a real browser:** each main flow was checked by clicking through it and by calling the API directly as the

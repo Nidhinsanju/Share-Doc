@@ -29,8 +29,9 @@ export interface ShareEntry {
   role: ShareRole;
 }
 
+// No `content` here: lists only need metadata, and documents can be large.
 const DOC_SELECT = `
-  SELECT d.id, d.title, d.content, d.version, d.created_at, d.updated_at, d.owner_id,
+  SELECT d.id, d.title, d.version, d.created_at, d.updated_at, d.owner_id,
          o.name AS owner_name, o.email AS owner_email, ub.name AS updated_by_name`;
 const DOC_JOINS = `
   FROM documents d
@@ -67,10 +68,10 @@ export function normalizeTitle(title: string | undefined | null) {
  * Loads a document together with the caller's access level.
  * Users without access get a 404 (not a 403) so document ids don't leak.
  */
-async function loadWithAccess(userId: string, docId: string) {
+async function loadWithAccess(userId: string, docId: string, { content = false } = {}) {
   const db = await getDb();
   const res = await db.execute({
-    sql: `${DOC_SELECT}, s.role AS share_role ${DOC_JOINS}
+    sql: `${DOC_SELECT}${content ? ", d.content" : ""}, s.role AS share_role ${DOC_JOINS}
           LEFT JOIN document_shares s ON s.document_id = d.id AND s.user_id = ?
           WHERE d.id = ?`,
     args: [userId, docId],
@@ -103,7 +104,7 @@ export async function listDocuments(userId: string) {
 }
 
 export async function getDocument(userId: string, docId: string): Promise<DocumentDetail> {
-  const { row, access } = await loadWithAccess(userId, docId);
+  const { row, access } = await loadWithAccess(userId, docId, { content: true });
   return toDetail(row, access);
 }
 

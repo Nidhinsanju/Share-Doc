@@ -11,7 +11,10 @@ export function handle<A extends unknown[]>(fn: (...args: A) => Promise<Response
       if (err instanceof AppError) {
         return NextResponse.json(
           { error: { code: err.code, message: err.message, ...(err.details ? { details: err.details } : {}) } },
-          { status: err.status },
+          {
+            status: err.status,
+            headers: err.status === 429 ? { "Retry-After": String(err.details?.retryAfterSeconds ?? 60) } : undefined,
+          },
         );
       }
       if (err instanceof ZodError) {

@@ -21,14 +21,14 @@ const PatchBody = z
   .refine((b) => b.title !== undefined || b.content !== undefined, "Provide a title or content to update.");
 
 export const PATCH = handle(async (req: Request, { params }: Ctx) => {
-  const user = await requireUser();
+  const user = await requireUser("save");
   const { id } = await params;
   const body = await parseJson(req, PatchBody);
   return NextResponse.json({ document: await updateDocument(user.id, id, body) });
 });
 
 export const DELETE = handle(async (_req: Request, { params }: Ctx) => {
-  const user = await requireUser();
+  const user = await requireUser("write");
   const { id } = await params;
   await deleteDocument(user.id, id);
   return NextResponse.json({ ok: true });

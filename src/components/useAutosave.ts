@@ -4,19 +4,18 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import type { JSONContent } from "@tiptap/core";
 import type { DocumentDetail } from "@/lib/documents";
 import { ApiError, apiFetch } from "@/lib/client-api";
+import { autosaveDelay, MIN_GAP_MS, retryDelay } from "@/lib/autosave-timing";
 
 export type SaveStatus = "saved" | "dirty" | "saving" | "error" | "conflict";
 
-const DEBOUNCE_MS = 800;
-const RETRY_MS = 4000;
-
 /**
- * Debounced autosave with optimistic concurrency.
+ * Debounced and throttled autosave with optimistic concurrency.
  *
  * - Changes are batched; at most one request is in flight at a time.
  * - Each save sends the version we last saw. A 409 means someone else saved in
  *   between: we stop and let the user choose (reload theirs / keep mine).
- * - Unsent changes are never dropped on failure; network/5xx errors retry.
+ * - Unsent changes are never dropped on failure; network, 5xx and 429 errors
+ *   retry with increasing delays, and right away when the browser comes back online.
  */
 export function useAutosave(opts: {
   docId: string;
@@ -33,6 +32,9 @@ export function useAutosave(opts: {
   const contentDirty = useRef(false);
   const inFlight = useRef<Promise<void> | null>(null);
   const blocked = useRef(false); // true while in conflict / permission error
+  const dirtySince = useRef<number | null>(null); // when the oldest unsent change was made
+  const notBefore = useRef(0); // autosave waits until then (throttle, or backoff after a failure)
+  const failures = useRef(0);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const optsRef = useRef(opts);
   useEffect(() => {
@@ -44,6 +46,15 @@ export function useAutosave(opts: {
 
   const hasPending = () => pendingTitle.current !== undefined || contentDirty.current;
 
+  const scheduleSave = useCallback(() => {
+    if (timer.current) clearTimeout(timer.current);
+    const now = Date.now();
+    dirtySince.current ??= now;
+    const delay = autosaveDelay({ now, dirtySince: dirtySince.current, notBefore: notBefore.current });
+    timer.current = setTimeout(() => void flushRef.current(), delay);
+  }, []);
+
+  /** Saves now, skipping the debounce and throttle (timer fired, Ctrl+S, leaving the page, Retry). */
   const flush = useCallback(async (): Promise<void> => {
     if (timer.current) clearTimeout(timer.current);
     timer.current = null;
@@ -54,6 +65,8 @@ export function useAutosave(opts: {
     const sendContent = contentDirty.current;
     pendingTitle.current = undefined;
     contentDirty.current = false;
+    dirtySince.current = null;
+    notBefore.current = Date.now() + MIN_GAP_MS;
     const content = sendContent ? optsRef.current.getContent() : undefined;
 
     setStatus("saving");
@@ -64,6 +77,7 @@ export function useAutosave(opts: {
           body: JSON.stringify({ title, content: content ?? undefined, baseVersion: version.current }),
         });
         version.current = document.version;
+        failures.current = 0;
         optsRef.current.onSaved(document);
         setError(null);
         setStatus(hasPending() ? "dirty" : "saved");
@@ -81,17 +95,16 @@ export function useAutosave(opts: {
           setStatus("error");
         } else {
           setStatus("error");
-          timer.current = setTimeout(() => void flushRef.current(), RETRY_MS);
+          failures.current++;
+          notBefore.current = Date.now() + retryDelay(failures.current, Number(err.details?.retryAfterSeconds ?? 0));
         }
       }
     })();
     inFlight.current = run;
     await run;
     inFlight.current = null;
-    if (!blocked.current && hasPending() && !timer.current) {
-      timer.current = setTimeout(() => void flushRef.current(), DEBOUNCE_MS);
-    }
-  }, []);
+    if (!blocked.current && hasPending()) scheduleSave();
+  }, [scheduleSave]);
 
   useEffect(() => {
     flushRef.current = flush;
@@ -100,9 +113,8 @@ export function useAutosave(opts: {
   const schedule = useCallback(() => {
     if (blocked.current) return;
     setStatus((s) => (s === "saving" ? s : "dirty"));
-    if (timer.current) clearTimeout(timer.current);
-    timer.current = setTimeout(() => void flush(), DEBOUNCE_MS);
-  }, [flush]);
+    scheduleSave();
+  }, [scheduleSave]);
 
   const markTitle = useCallback(
     (title: string) => {
@@ -137,6 +149,12 @@ export function useAutosave(opts: {
     blocked.current = true;
   }, []);
 
+  useEffect(() => {
+    const onOnline = () => void flush();
+    window.addEventListener("online", onOnline);
+    return () => window.removeEventListener("online", onOnline);
+  }, [flush]);
+
   // Warn before leaving with unsaved changes.
   useEffect(() => {
     const onBeforeUnload = (e: BeforeUnloadEvent) => {
@@ -156,5 +174,5 @@ export function useAutosave(opts: {
     [],
   );
 
-  return { status, error, markTitle, markContent, flush, overwrite, discard };
+  return { status, error, markTitle, markContent, flush, overwrite, discard, hasUnsaved: hasPending };
 }

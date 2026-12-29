@@ -49,7 +49,7 @@ pass it to client components. Nothing reaches the browser unless the access chec
   Tiptap's Yjs integration plus a WebSocket provider. The version check is the honest interim answer.
 - Comments, suggestion mode, version history, images inside documents, tables.
 - Signup, password reset, email invites for people without an account, link sharing.
-- Rate limiting and an audit log.
+- An audit log, and a rate limiter shared across server instances (the current one counts per instance).
 
 ## Validation and error handling
 
@@ -60,15 +60,24 @@ pass it to client components. Nothing reaches the browser unless the access chec
 - The UI shows each message where it's needed: form errors inline (login, add person), action errors as toasts (create,
   import, delete, role changes), and ongoing editor states as banners (edit conflict, failed save).
 
+## Load and abuse protection
+
+- **Autosave** waits for an 0.8s pause, sends at most once every 3s, and saves at least every 10s during non-stop typing.
+  Failed saves retry with increasing, randomised delays, so clients don't all return at once after an outage.
+- **Rate limits** return 429 with `Retry-After`. Per user and minute: 300 reads, 120 saves, 120 other writes, 30 imports.
+  Sign-in: 10 failures per IP and email, 100 per IP, in 15 minutes. Successful sign-ins don't count.
+- Counters live in memory, so on Vercel they apply per instance. A strict global limit would need Redis or similar.
+
 ## Testing
 
-`npm test` runs 33 Vitest tests against a fresh seeded SQLite database per test:
+`npm test` runs 38 Vitest tests against a fresh seeded SQLite database per test:
 
 - `permissions.test.ts`: the access matrix.
 - `documents.test.ts`: lifecycle, formatting round-trip, validation, version conflicts, privacy (404), roles,
   re-share upsert, revoke and delete.
 - `import-export.test.ts`: Markdown, text, a real in-memory `.docx`, real Word 97 `.doc` files (including renamed
   files), sanitizing scripts, rejecting bad files, size limits, and Markdown export.
+- `load-protection.test.ts`: sign-in and per-user rate limits, and the autosave timing rules.
 - `api.test.ts`: the real route handlers end to end (login cookie → share → recipient edits → revoke → 404).
 
 I also checked the main flows by hand in a browser: login errors, create, rename, formatting, reload persistence,

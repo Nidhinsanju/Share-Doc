@@ -1,5 +1,5 @@
 import { createClient, type Client } from "@libsql/client";
-import bcrypt from "bcryptjs";
+import { hash as bcryptHash } from "@node-rs/bcrypt";
 import { emptyDoc, welcomeDoc } from "./seed-content";
 
 /**
@@ -55,7 +55,7 @@ export async function initDb(client: Client, { seed = true } = {}) {
   if (Number(existing.rows[0].n) > 0) return;
 
   const now = new Date().toISOString();
-  const hash = await bcrypt.hash(DEMO_PASSWORD, 10);
+  const hash = await bcryptHash(DEMO_PASSWORD, { cost: 10 });
   await client.batch(
     [
       ...SEED_USERS.map((u) => ({
@@ -104,6 +104,12 @@ export function getDb(): Promise<Client> {
         mkdirSync("./data", { recursive: true });
       }
       const client = createClient({ url, authToken: process.env.DATABASE_AUTH_TOKEN });
+      if (url.startsWith("file:")) {
+        // Local files only (Turso manages this itself). WAL + NORMAL avoids a disk sync on every save.
+        // It can't corrupt the file, but a power cut may lose the last moments of edits.
+        await client.execute("PRAGMA journal_mode = WAL");
+        await client.execute("PRAGMA synchronous = NORMAL");
+      }
       await initDb(client);
       return client;
     })().catch((err) => {

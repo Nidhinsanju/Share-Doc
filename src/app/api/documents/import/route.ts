@@ -7,7 +7,7 @@ import { convertFileToDocument } from "@/lib/import";
 
 /** Upload a .txt / .md / .docx / .doc file and turn it into a new editable document. */
 export const POST = handle(async (req: Request) => {
-  const user = await requireUser();
+  const user = await requireUser("import");
   let form: FormData;
   try {
     form = await req.formData();

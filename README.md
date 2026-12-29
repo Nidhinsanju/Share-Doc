@@ -57,20 +57,27 @@ Open http://localhost:3000. The `.env` step is optional for `npm run dev`, which
 `./data/local.db` and seeded with the demo users on first request. Delete the `data/` folder to reset.
 
 ```bash
-npm test            # 33 unit/integration tests (Vitest)
+npm test            # 38 unit/integration tests (Vitest)
 npm run check       # typecheck + lint + tests
 npm run build && npm start   # production build
 ```
 
 ## Deploy (Vercel + Turso, both free, no card)
 
-1. Create a database: `turso db create ajaia-docs`, then `turso db show ajaia-docs --url` and
-   `turso db tokens create ajaia-docs`. The Turso web dashboard works too.
-2. Import the repo into Vercel and set these environment variables (see `.env.example`):
+1. Create the database with the [Turso CLI](https://docs.turso.tech/cli/installation), using the default libSQL engine
+   (no `--tursodb` flag):
+   ```bash
+   turso auth signup
+   turso db create ajaia-docs
+   turso db show ajaia-docs            # copy the libsql://… URL
+   turso db tokens create ajaia-docs   # copy the token
+   ```
+2. Import the GitHub repo into Vercel and add these environment variables before deploying:
    - `DATABASE_URL`: the `libsql://…` URL
    - `DATABASE_AUTH_TOKEN`: the token
-   - `SESSION_SECRET`: any random string of 32+ characters (`openssl rand -base64 32`)
-3. Deploy. The schema and demo data are created automatically on the first request.
+   - `SESSION_SECRET`: a new random string of 32+ characters (`openssl rand -base64 32`)
+3. Deploy. The schema and demo data are created automatically on the first request. If you change a variable later,
+   redeploy for it to take effect.
 
 ## Project layout
 

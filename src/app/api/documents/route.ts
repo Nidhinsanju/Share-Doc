@@ -12,7 +12,7 @@ export const GET = handle(async () => {
 const CreateBody = z.object({ title: z.string().optional() });
 
 export const POST = handle(async (req: Request) => {
-  const user = await requireUser();
+  const user = await requireUser("write");
   const body = await parseJson(req, CreateBody);
   const doc = await createDocument(user.id, { title: body.title });
   return NextResponse.json({ document: doc }, { status: 201 });

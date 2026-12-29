@@ -13,13 +13,13 @@
   },
   "dependencies": {
     "@libsql/client": "^0.18.0",
+    "@node-rs/bcrypt": "^2.0.0",
     "@tiptap/core": "^3.35.3",
     "@tiptap/extension-placeholder": "^3.35.3",
     "@tiptap/html": "^3.35.3",
     "@tiptap/pm": "^3.35.3",
     "@tiptap/react": "^3.35.3",
     "@tiptap/starter-kit": "^3.35.3",
-    "bcryptjs": "^3.0.3",
     "jose": "^6.3.1",
     "mammoth": "^1.13.1",
     "marked": "^18.4.5",
@@ -32,7 +32,6 @@
   },
   "devDependencies": {
     "@tailwindcss/turbopack": "4.3.3",
-    "@types/bcryptjs": "^2.4.6",
     "@types/node": "^24.19.5",
     "@types/react": "^19",
     "@types/react-dom": "^19",

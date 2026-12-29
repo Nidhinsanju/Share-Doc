@@ -10,10 +10,14 @@ export class ApiError extends Error {
   }
 }
 
+/** A hung request must not block autosave forever; after this it counts as a network error and is retried. */
+const TIMEOUT_MS = 30_000;
+
 export async function apiFetch<T>(url: string, init?: RequestInit): Promise<T> {
   let res: Response;
   try {
     res = await fetch(url, {
+      signal: AbortSignal.timeout(TIMEOUT_MS),
       ...init,
       headers: init?.body instanceof FormData ? init?.headers : { "Content-Type": "application/json", ...init?.headers },
     });

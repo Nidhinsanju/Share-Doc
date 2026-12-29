@@ -30,7 +30,7 @@
 - "My documents" vs "Shared with me", with owner and role badges.
 - Edit-conflict detection with a choice of how to resolve it.
 - Markdown export (stretch).
-- 33 unit/integration tests (`npm test`), plus a separate 71-case black-box QA suite (API and real Chrome) with a written report (`TEST_REPORT.md`). The suite is not in this repo; it is shared separately in Google Drive: _add QA suite link_.
+- 38 unit/integration tests (`npm test`), plus a separate 71-case black-box QA suite (API and real Chrome) with a written report (`TEST_REPORT.md`). The suite is not in this repo; it is shared separately in Google Drive: _add QA suite link_.
 
 **Intentionally not built** (reasons in ARCHITECTURE.md)
 - Real-time co-editing and presence, comments, version history, images and tables, signup or invites for new users.
